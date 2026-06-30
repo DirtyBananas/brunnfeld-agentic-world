@@ -1,0 +1,49 @@
+name: Web Build Artifact (viewer)
+
+# Build-artifact preview tier.
+#
+# The viewer (Vite 6 + React 18) compiles cleanly, but at runtime it pulls the
+# entire world over a live SSE stream (/stream) and /api/* fetches proxied to the
+# Node/tsx backend on :3333. That backend needs an LLM key (OPENROUTER_API_KEY) or
+# the Claude Code CLI to drive the agents. A static GitHub Pages deploy would only
+# render an empty, non-functional shell, so we intentionally do NOT deploy to Pages.
+# Instead we prove the frontend compiles and publish the built output as an artifact.
+# See .github/PREVIEW.md for how to run a true live preview.
+
+on:
+  push:
+    branches: [main, claude/repo-organization-artifacts-tnwgtb]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build viewer
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-dist
+          path: viewer/dist
+          if-no-files-found: error
